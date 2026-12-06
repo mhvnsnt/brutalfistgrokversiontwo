@@ -1,0 +1,36 @@
+# CI cascade - CircleCI parallel second system for mhvnsnt/brutalfistgrokversiontwo
+# Mirrors the repo's own npm checks (package.json scripts):
+#   lint      = eslint .
+#   typecheck = tsc --noEmit
+#   test      = node --test ... (repo's own test command)
+# `npm run build` is NOT mirrored here: it runs `db:migrate`, which needs the
+# app's DB env and is not safe in a fresh CircleCI container without secrets.
+# IMPORTANT: CircleCI runs these same checks as a SECOND system. It does NOT
+# auto-take-over when GitHub Actions dies - if GitHub is down, someone still has
+# to look at CircleCI. Honest parallel backup, not automatic failover.
+# Intended path in the repo: .circleci/config.yml
+version: 2.1
+
+jobs:
+  checks:
+    docker:
+      - image: cimg/node:22.14
+    steps:
+      - checkout
+      - node/install-packages:
+          pkg-manager: npm
+      - run:
+          name: Lint (eslint .)
+          command: npm run lint
+      - run:
+          name: Typecheck (tsc --noEmit)
+          command: npm run typecheck
+      - run:
+          name: Tests (repo's own test command)
+          command: npm test
+
+workflows:
+  version: 2
+  checks:
+    jobs:
+      - checks
